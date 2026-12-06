@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sfondo dell'icona adattiva: lo stesso blu notte del tema scuro (src/theme/palette.ts). -->
+    <color name="ic_launcher_background">#120E2E</color>
+</resources>
