@@ -1,4 +1,4 @@
-import React, {useState, useCallback} from 'react';
+import React, {useState, useCallback, useMemo} from 'react';
 import {
   View,
   FlatList,
@@ -28,11 +28,16 @@ import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {getErrorCode} from '../native/DocumentScanner';
 import {t, LOCALE} from '../i18n';
 import type {RootStackParamList} from '../App';
+import {fonts, radius, useTheme} from '../theme';
+import type {Palette} from '../theme';
+import Icon from '../components/Icon';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Files'>;
 
 /** Tutti gli ultimi file salvati, filtrabili per progetto. */
 export default function FilesScreen() {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const navigation = useNavigation<Nav>();
   const {recents, setRecents, missing, open: handleOpen} = useRecents();
   const {settings} = useSettings();
@@ -166,7 +171,8 @@ export default function FilesScreen() {
           accessibilityRole="button"
           accessibilityLabel={t('projects')}
           hitSlop={8}>
-          <Text style={styles.headerButtonText}>📁 {t('projects')}</Text>
+          <Icon name="folder" color={theme.primary} size={18} />
+          <Text style={styles.headerButtonText}>{t('projects')}</Text>
         </TouchableOpacity>
       </View>
       {recents.length === 0 ? (
@@ -217,7 +223,7 @@ export default function FilesScreen() {
                 {projectName(item) ? (
                   <View style={styles.projectBadge}>
                     <Text style={styles.projectBadgeText} numberOfLines={1}>
-                      📁 {projectName(item)}
+                      {projectName(item)}
                     </Text>
                   </View>
                 ) : null}
@@ -241,7 +247,9 @@ export default function FilesScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={t('moreActions')}
                 hitSlop={12}>
-                <Text style={styles.more}>⋮</Text>
+                <View style={styles.more}>
+                  <Icon name="more" color={theme.textMuted} size={20} />
+                </View>
               </TouchableOpacity>
             </TouchableOpacity>
           )}
@@ -265,76 +273,112 @@ export default function FilesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {flex: 1, backgroundColor: '#fff'},
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 12,
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-    gap: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#e0e0e0',
-  },
-  title: {fontSize: 20, fontWeight: '600', color: '#1a1a1a', flex: 1},
-  filter: {paddingTop: 12},
-  headerButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: '#eef2ff',
-    marginRight: 12,
-  },
-  headerButtonText: {color: '#2563eb', fontWeight: '600', fontSize: 14},
-  body: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 40,
-  },
-  list: {flex: 1},
-  emptyFilter: {textAlign: 'center', color: '#888', padding: 32},
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    gap: 12,
-  },
-  thumb: {width: 48, height: 64, borderRadius: 6, backgroundColor: '#f0f0f0'},
-  thumbEmpty: {borderWidth: 1, borderColor: '#e0e0e0'},
-  rowText: {flex: 1},
-  rowName: {fontSize: 16, color: '#1a1a1a', fontWeight: '500'},
-  rowMeta: {fontSize: 12, color: '#888', marginTop: 2},
-  rowMissing: {color: '#c2410c'},
-  projectBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#eef2ff',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    marginTop: 3,
-  },
-  projectBadgeText: {fontSize: 12, color: '#2563eb', fontWeight: '500'},
-  overlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 12,
-  },
-  overlayText: {color: '#fff', fontSize: 16, fontWeight: '600'},
-  more: {fontSize: 22, color: '#888', paddingHorizontal: 4},
-  emptyText: {
-    fontSize: 16,
-    color: '#888',
-    textAlign: 'center',
-    lineHeight: 24,
-  },
-});
+const makeStyles = (theme: Palette) =>
+  StyleSheet.create({
+    container: {flex: 1, backgroundColor: theme.background},
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingTop: 16,
+      paddingHorizontal: 24,
+      paddingBottom: 8,
+      gap: 12,
+    },
+    title: {fontFamily: fonts.bold, fontSize: 26, color: theme.text, flex: 1},
+    filter: {paddingTop: 12},
+    headerButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      minHeight: 44,
+      paddingHorizontal: 14,
+      borderRadius: radius.small,
+      borderWidth: 1,
+      borderColor: theme.border,
+    },
+    headerButtonText: {
+      fontFamily: fonts.medium,
+      fontSize: 14,
+      color: theme.text,
+    },
+    body: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 40,
+    },
+    list: {flex: 1},
+    emptyFilter: {
+      fontFamily: fonts.regular,
+      textAlign: 'center',
+      color: theme.textMuted,
+      padding: 32,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginHorizontal: 24,
+      marginBottom: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      gap: 12,
+      borderRadius: radius.medium,
+      backgroundColor: theme.surface,
+    },
+    thumb: {
+      width: 44,
+      height: 58,
+      borderRadius: radius.small,
+      backgroundColor: theme.border,
+    },
+    thumbEmpty: {borderWidth: 1, borderColor: theme.border},
+    rowText: {flex: 1},
+    rowName: {fontFamily: fonts.medium, fontSize: 15, color: theme.text},
+    rowMeta: {
+      fontFamily: fonts.mono,
+      fontSize: 11,
+      color: theme.textMuted,
+      marginTop: 2,
+    },
+    rowMissing: {color: theme.danger},
+    projectBadge: {
+      alignSelf: 'flex-start',
+      borderRadius: radius.chip,
+      borderWidth: 1,
+      borderColor: theme.tertiary,
+      paddingHorizontal: 8,
+      paddingVertical: 1,
+      marginTop: 3,
+    },
+    projectBadgeText: {
+      fontFamily: fonts.medium,
+      fontSize: 12,
+      color: theme.tertiary,
+    },
+    overlay: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: 'rgba(0,0,0,0.55)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: 12,
+    },
+    overlayText: {fontFamily: fonts.bold, color: '#FFFFFF', fontSize: 16},
+    more: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    emptyText: {
+      fontFamily: fonts.regular,
+      fontSize: 16,
+      color: theme.textMuted,
+      textAlign: 'center',
+      lineHeight: 24,
+    },
+  });

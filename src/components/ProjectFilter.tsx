@@ -10,6 +10,8 @@ import {t} from '../i18n';
 import type {Project} from '../settings/settings';
 import {fitChips, withSelectedVisible} from '../utils/chipRows';
 import ActionSheet from './ActionSheet';
+import {fonts, radius, useTheme} from '../theme';
+import type {Palette} from '../theme';
 
 const GAP = 8;
 const MAX_ROWS = 2;
@@ -42,6 +44,8 @@ export default function ProjectFilter({
   onChange,
   onManage,
 }: Props) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const [rowWidth, setRowWidth] = useState(0);
   const [widths, setWidths] = useState<Record<string, number>>({});
   const [moreWidth, setMoreWidth] = useState(0);
@@ -158,32 +162,37 @@ export default function ProjectFilter({
   );
 }
 
-const styles = StyleSheet.create({
-  measure: {
-    position: 'absolute',
-    opacity: 0,
-    flexDirection: 'row',
-    left: 0,
-    top: 0,
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: GAP,
-    marginHorizontal: 20,
-    paddingBottom: 8,
-  },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 16,
-    backgroundColor: '#f0f0f0',
-    maxWidth: '100%',
-  },
-  chipActive: {backgroundColor: '#2563eb'},
-  chipText: {fontSize: 14, color: '#444'},
-  chipTextActive: {color: '#fff', fontWeight: '600'},
-  bold: {fontWeight: '600'},
-  moreChip: {backgroundColor: '#eef2ff'},
-  moreText: {fontSize: 14, color: '#2563eb', fontWeight: '600'},
-});
+const makeStyles = (theme: Palette) =>
+  StyleSheet.create({
+    measure: {
+      position: 'absolute',
+      opacity: 0,
+      flexDirection: 'row',
+      left: 0,
+      top: 0,
+    },
+    chips: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: GAP,
+      marginHorizontal: 24,
+      paddingBottom: 10,
+    },
+    chip: {
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: radius.chip,
+      borderWidth: 1,
+      borderColor: theme.border,
+      maxWidth: '100%',
+    },
+    chipActive: {
+      backgroundColor: theme.chipSelected,
+      borderColor: theme.chipSelected,
+    },
+    chipText: {fontFamily: fonts.regular, fontSize: 13, color: theme.text},
+    chipTextActive: {fontFamily: fonts.bold, color: theme.chipSelectedText},
+    bold: {fontFamily: fonts.bold},
+    moreChip: {borderColor: theme.primary},
+    moreText: {fontFamily: fonts.bold, fontSize: 13, color: theme.primary},
+  });

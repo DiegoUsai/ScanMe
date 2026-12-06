@@ -1,4 +1,4 @@
-import React, {useCallback} from 'react';
+import React, {useCallback, useMemo} from 'react';
 import {
   View,
   Text,
@@ -20,10 +20,14 @@ import {
 } from '../native/StorageAccess';
 import {getErrorCode} from '../native/DocumentScanner';
 import type {RootStackParamList} from '../App';
+import {fonts, radius, useTheme} from '../theme';
+import type {Palette} from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
 export default function SettingsScreen({navigation}: Props) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const {settings, update} = useSettings();
 
   const handlePickFolder = useCallback(async () => {
@@ -110,42 +114,57 @@ export default function SettingsScreen({navigation}: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {flex: 1, backgroundColor: '#fff'},
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-    gap: 12,
-  },
-  title: {fontSize: 20, fontWeight: '600', color: '#1a1a1a', flex: 1},
-  content: {padding: 16, paddingBottom: 40},
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#666',
-    textTransform: 'uppercase',
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  card: {backgroundColor: '#f7f7f8', borderRadius: 12, padding: 16, gap: 8},
-  value: {fontSize: 16, color: '#1a1a1a', fontWeight: '500'},
-  hint: {fontSize: 13, color: '#777', lineHeight: 18},
-  buttons: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4},
-  button: {
-    backgroundColor: '#2563eb',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  buttonText: {color: '#fff', fontWeight: '600'},
-  buttonSecondary: {
-    backgroundColor: '#eef2ff',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  buttonSecondaryText: {color: '#2563eb', fontWeight: '600'},
-});
+const makeStyles = (theme: Palette) =>
+  StyleSheet.create({
+    container: {flex: 1, backgroundColor: theme.background},
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 24,
+      paddingTop: 16,
+      paddingBottom: 8,
+      gap: 12,
+    },
+    title: {fontFamily: fonts.bold, fontSize: 26, color: theme.text, flex: 1},
+    content: {paddingHorizontal: 24, paddingBottom: 40},
+    sectionTitle: {
+      fontFamily: fonts.mono,
+      fontSize: 11,
+      letterSpacing: 2,
+      color: theme.textMuted,
+      textTransform: 'uppercase',
+      marginTop: 20,
+      marginBottom: 8,
+    },
+    card: {
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: radius.medium,
+      padding: 16,
+      gap: 8,
+    },
+    value: {fontFamily: fonts.medium, fontSize: 15, color: theme.text},
+    hint: {
+      fontFamily: fonts.regular,
+      fontSize: 12,
+      color: theme.textMuted,
+      lineHeight: 18,
+    },
+    buttons: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4},
+    button: {
+      backgroundColor: theme.primary,
+      borderRadius: radius.small,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+    },
+    buttonText: {fontFamily: fonts.bold, color: theme.onPrimary},
+    buttonSecondary: {
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: radius.small,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+    },
+    buttonSecondaryText: {fontFamily: fonts.medium, color: theme.primary},
+  });

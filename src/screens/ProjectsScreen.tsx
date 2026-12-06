@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState, useMemo} from 'react';
 import {
   View,
   Text,
@@ -34,6 +34,9 @@ import {
 } from '../native/StorageAccess';
 import {getErrorCode} from '../native/DocumentScanner';
 import type {RootStackParamList} from '../App';
+import {fonts, radius, useTheme} from '../theme';
+import type {Palette} from '../theme';
+import Icon from '../components/Icon';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Projects'>;
 
@@ -75,6 +78,8 @@ function withLocation(project: Project, location: Location): Project {
 }
 
 export default function ProjectsScreen({navigation}: Props) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const {settings, update} = useSettings();
   const [newName, setNewName] = useState('');
   const [newLocation, setNewLocation] = useState<Location>({kind: 'default'});
@@ -282,7 +287,9 @@ export default function ProjectsScreen({navigation}: Props) {
           accessibilityRole="button"
           accessibilityLabel={t('back')}
           hitSlop={12}>
-          <Text style={styles.backButton}>←</Text>
+          <View style={styles.backButton}>
+            <Icon name="back" color={theme.text} />
+          </View>
         </TouchableOpacity>
         <Text style={styles.title}>{t('projects')}</Text>
       </View>
@@ -293,6 +300,7 @@ export default function ProjectsScreen({navigation}: Props) {
           value={newName}
           onChangeText={setNewName}
           placeholder={t('newProjectPlaceholder')}
+          placeholderTextColor={theme.textMuted}
           returnKeyType="done"
           onSubmitEditing={handleAdd}
         />
@@ -306,7 +314,7 @@ export default function ProjectsScreen({navigation}: Props) {
           accessibilityRole="button"
           accessibilityState={{disabled: adding || newName.trim() === ''}}>
           {adding ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={theme.onPrimary} />
           ) : (
             <Text style={styles.addButtonText}>{t('add')}</Text>
           )}
@@ -364,7 +372,9 @@ export default function ProjectsScreen({navigation}: Props) {
               accessibilityRole="button"
               accessibilityLabel={t('moreActions')}
               hitSlop={12}>
-              <Text style={styles.more}>⋮</Text>
+              <View style={styles.more}>
+                <Icon name="more" color={theme.textMuted} size={20} />
+              </View>
             </TouchableOpacity>
           </View>
         )}
@@ -386,91 +396,132 @@ export default function ProjectsScreen({navigation}: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {flex: 1, backgroundColor: '#fff'},
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-    gap: 12,
-  },
-  backButton: {fontSize: 24, color: '#2563eb', paddingRight: 4},
-  title: {fontSize: 20, fontWeight: '600', color: '#1a1a1a', flex: 1},
-  addRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingTop: 8,
-  },
-  input: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: '#1a1a1a',
-  },
-  addButton: {
-    backgroundColor: '#2563eb',
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
-  },
-  addButtonDisabled: {opacity: 0.5},
-  addButtonText: {color: '#fff', fontWeight: '600'},
-  locationLabel: {
-    fontSize: 12,
-    color: '#888',
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 6,
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    paddingHorizontal: 16,
-  },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 16,
-    backgroundColor: '#f0f0f0',
-    maxWidth: '100%',
-  },
-  chipActive: {backgroundColor: '#2563eb'},
-  chipText: {fontSize: 14, color: '#444'},
-  chipTextActive: {color: '#fff', fontWeight: '600'},
-  overlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 12,
-  },
-  overlayText: {color: '#fff', fontSize: 16, fontWeight: '600'},
-  hint: {fontSize: 12, color: '#888', paddingHorizontal: 16, paddingTop: 6},
-  list: {paddingVertical: 8},
-  empty: {textAlign: 'center', color: '#888', padding: 32},
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#eee',
-  },
-  rowNew: {backgroundColor: '#dbeafe'},
-  rowText: {flex: 1},
-  rowName: {fontSize: 16, color: '#1a1a1a', fontWeight: '500'},
-  rowMeta: {fontSize: 12, color: '#888', marginTop: 2},
-  more: {fontSize: 22, color: '#888', paddingHorizontal: 4},
-});
+const makeStyles = (theme: Palette) =>
+  StyleSheet.create({
+    container: {flex: 1, backgroundColor: theme.background},
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 12,
+      paddingTop: 16,
+      paddingBottom: 8,
+      gap: 6,
+    },
+    backButton: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    title: {fontFamily: fonts.bold, fontSize: 22, color: theme.text, flex: 1},
+    addRow: {
+      flexDirection: 'row',
+      gap: 8,
+      paddingHorizontal: 24,
+      paddingTop: 8,
+    },
+    input: {
+      flex: 1,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: radius.small,
+      backgroundColor: theme.surface,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      fontSize: 15,
+      fontFamily: fonts.regular,
+      color: theme.text,
+    },
+    addButton: {
+      backgroundColor: theme.primary,
+      borderRadius: radius.small,
+      paddingHorizontal: 16,
+      justifyContent: 'center',
+    },
+    addButtonDisabled: {opacity: 0.5},
+    addButtonText: {fontFamily: fonts.bold, color: theme.onPrimary},
+    locationLabel: {
+      fontFamily: fonts.mono,
+      fontSize: 11,
+      letterSpacing: 1,
+      color: theme.textMuted,
+      paddingHorizontal: 24,
+      paddingTop: 14,
+      paddingBottom: 6,
+    },
+    chips: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      paddingHorizontal: 24,
+    },
+    chip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: radius.chip,
+      borderWidth: 1,
+      borderColor: theme.border,
+      maxWidth: '100%',
+    },
+    chipActive: {
+      backgroundColor: theme.chipSelected,
+      borderColor: theme.chipSelected,
+    },
+    chipText: {fontFamily: fonts.regular, fontSize: 14, color: theme.text},
+    chipTextActive: {fontFamily: fonts.bold, color: theme.chipSelectedText},
+    overlay: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: 'rgba(0,0,0,0.55)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: 12,
+    },
+    overlayText: {fontFamily: fonts.bold, color: '#FFFFFF', fontSize: 16},
+    hint: {
+      fontFamily: fonts.regular,
+      fontSize: 12,
+      lineHeight: 17,
+      color: theme.textMuted,
+      paddingHorizontal: 24,
+      paddingTop: 8,
+    },
+    list: {paddingVertical: 8},
+    empty: {
+      fontFamily: fonts.regular,
+      textAlign: 'center',
+      color: theme.textMuted,
+      padding: 32,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginHorizontal: 24,
+      marginBottom: 8,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      borderRadius: radius.medium,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.surface,
+    },
+    // Il progetto appena creato si accende col colore principale.
+    rowNew: {borderColor: theme.primary},
+    rowText: {flex: 1},
+    rowName: {fontFamily: fonts.bold, fontSize: 16, color: theme.text},
+    rowMeta: {
+      fontFamily: fonts.mono,
+      fontSize: 11,
+      color: theme.textMuted,
+      marginTop: 2,
+    },
+    more: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  });
