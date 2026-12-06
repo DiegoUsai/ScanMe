@@ -160,6 +160,7 @@ const strings = {
     seeAll: 'Vedi tutti',
     lastFiles: 'Ultimi file',
     scanSubtitle: 'Documenti, ricevute, fogli',
+    scanTagline: 'Salva dove vuoi tu, senza vincoli',
     folderPickerHint:
       'Si apre il selettore di Android: puoi entrare in una cartella che esiste già e toccare «Usa questa cartella», oppure crearne una nuova. Su Drive la radice «Il mio Drive» non si può scegliere, perché Android la blocca per privacy: scegli o crea una cartella al suo interno.',
     ownFolderHint:
@@ -311,6 +312,7 @@ const strings = {
     seeAll: 'See all',
     lastFiles: 'Latest files',
     scanSubtitle: 'Documents, receipts, sheets',
+    scanTagline: 'Save wherever you want, no strings attached',
     folderPickerHint:
       'The Android picker opens: you can enter an existing folder and tap "Use this folder", or create a new one. On Drive the "My Drive" root cannot be chosen because Android blocks it for privacy: choose or create a folder inside it.',
     ownFolderHint:

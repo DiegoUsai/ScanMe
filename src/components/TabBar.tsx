@@ -1,17 +1,21 @@
-import React from 'react';
+import React, {useMemo} from 'react';
 import {View, Text, StyleSheet, TouchableOpacity} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {t} from '../i18n';
 import type {StringKey} from '../i18n';
 import type {RootStackParamList} from '../App';
+import Icon from './Icon';
+import type {IconName} from './Icon';
+import {fonts, radius, useTheme} from '../theme';
+import type {Palette} from '../theme';
 
 export type TabName = 'Home' | 'Files' | 'Settings';
 
-const TABS: Array<{name: TabName; icon: string; label: StringKey}> = [
-  {name: 'Home', icon: '⛶', label: 'scan'},
-  {name: 'Files', icon: '🗂', label: 'filesAndProjects'},
-  {name: 'Settings', icon: '⚙', label: 'settings'},
+const TABS: Array<{name: TabName; icon: IconName; label: StringKey}> = [
+  {name: 'Home', icon: 'scan', label: 'scan'},
+  {name: 'Files', icon: 'folder', label: 'filesAndProjects'},
+  {name: 'Settings', icon: 'settings', label: 'settings'},
 ];
 
 /**
@@ -22,6 +26,8 @@ const TABS: Array<{name: TabName; icon: string; label: StringKey}> = [
 export default function TabBar({current}: {current: TabName}) {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
 
   const go = (target: TabName) => {
     if (target === current) {
@@ -48,9 +54,10 @@ export default function TabBar({current}: {current: TabName}) {
             accessibilityRole="tab"
             accessibilityState={{selected}}
             accessibilityLabel={t(tab.label)}>
-            <Text style={[styles.icon, selected && styles.selected]}>
-              {tab.icon}
-            </Text>
+            <Icon
+              name={tab.icon}
+              color={selected ? theme.primary : theme.textMuted}
+            />
             <Text
               style={[styles.label, selected && styles.selected]}
               numberOfLines={1}>
@@ -63,23 +70,26 @@ export default function TabBar({current}: {current: TabName}) {
   );
 }
 
-const styles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#d4d4d8',
-    backgroundColor: '#fff',
-    paddingTop: 6,
-    paddingBottom: 8,
-  },
-  tab: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 52,
-    gap: 2,
-  },
-  icon: {fontSize: 22, color: '#555'},
-  label: {fontSize: 12, color: '#555', fontWeight: '500'},
-  selected: {color: '#2563eb', fontWeight: '700'},
-});
+const makeStyles = (theme: Palette) =>
+  StyleSheet.create({
+    // Barra "sospesa" con angoli arrotondati, come nel mockup retrofuturismo.
+    bar: {
+      flexDirection: 'row',
+      marginHorizontal: 16,
+      marginBottom: 12,
+      borderRadius: radius.large,
+      borderWidth: 1,
+      borderColor: theme.border,
+      backgroundColor: theme.surface,
+      paddingVertical: 6,
+    },
+    tab: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 52,
+      gap: 3,
+    },
+    label: {fontSize: 11, color: theme.textMuted, fontFamily: fonts.regular},
+    selected: {color: theme.primary, fontFamily: fonts.bold},
+  });

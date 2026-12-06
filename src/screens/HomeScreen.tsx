@@ -1,4 +1,4 @@
-import React, {useState, useCallback, useRef} from 'react';
+import React, {useState, useCallback, useMemo, useRef} from 'react';
 import {
   View,
   Image,
@@ -9,12 +9,17 @@ import {
   StatusBar,
   ActivityIndicator,
   ScrollView,
+  LayoutChangeEvent,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useRecents} from '../recents/useRecents';
 import TabBar from '../components/TabBar';
+import Icon from '../components/Icon';
+import RetroSun from '../components/RetroSun';
+import {dark, fonts, radius, useTheme} from '../theme';
+import type {Palette} from '../theme';
 import {useSettings} from '../settings/SettingsContext';
 import {pickPdf, PdfErrorCode} from '../native/PdfEditor';
 import {scan, getErrorCode, ScanErrorCode} from '../native/DocumentScanner';
@@ -35,6 +40,13 @@ export default function HomeScreen() {
   const [scanning, setScanning] = useState(false);
   const {recents, missing, open} = useRecents();
   const {settings} = useSettings();
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const [heroWidth, setHeroWidth] = useState(0);
+  const onHeroLayout = useCallback(
+    (e: LayoutChangeEvent) => setHeroWidth(e.nativeEvent.layout.width),
+    [],
+  );
   const projectName = (id?: string) =>
     settings.projects.find(p => p.id === id)?.name;
 
@@ -87,29 +99,48 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={theme.statusBar} />
       <View style={styles.header}>
+        <Text style={styles.kicker}>{t('scanSubtitle').toUpperCase()}</Text>
         <Text style={styles.title}>{t('appName')}</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
         <TouchableOpacity
           style={styles.scanCard}
+          onLayout={onHeroLayout}
           onPress={handleScan}
           activeOpacity={0.85}
           disabled={scanning}
           accessibilityRole="button"
           accessibilityLabel={t('scanDocument')}
           accessibilityState={{busy: scanning, disabled: scanning}}>
-          {scanning ? (
-            <ActivityIndicator color="#fff" size="large" />
-          ) : (
-            <>
-              <Text style={styles.scanIcon}>⛶</Text>
-              <Text style={styles.scanTitle}>{t('scan')}</Text>
-              <Text style={styles.scanSubtitle}>{t('scanSubtitle')}</Text>
-            </>
+          {heroWidth > 0 && (
+            <RetroSun
+              width={heroWidth}
+              height={HERO_HEIGHT}
+              background={theme.hero}
+              gridColor={dark.tertiary}
+            />
           )}
+          <View style={styles.scanFooter}>
+            <View style={styles.scanTexts}>
+              <Text style={styles.scanTitle}>{t('scan')}</Text>
+              <Text style={styles.scanSubtitle}>{t('scanTagline')}</Text>
+            </View>
+            <View style={styles.scanButton}>
+              {scanning ? (
+                <ActivityIndicator color={dark.onPrimary} />
+              ) : (
+                <Icon
+                  name="scan"
+                  color={dark.onPrimary}
+                  size={24}
+                  strokeWidth={2.2}
+                />
+              )}
+            </View>
+          </View>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -117,62 +148,80 @@ export default function HomeScreen() {
           onPress={openEditor}
           disabled={scanning}
           accessibilityRole="button">
-          <Text style={styles.editIcon}>✎</Text>
+          <Icon name="edit" color={theme.tertiary} size={20} />
           <Text style={styles.editText}>{t('editPdf')}</Text>
         </TouchableOpacity>
 
         <View style={styles.sectionRow}>
-          <Text style={styles.sectionTitle}>{t('lastFiles')}</Text>
+          <Text style={styles.sectionTitle}>
+            {t('lastFiles').toUpperCase()}
+          </Text>
           <TouchableOpacity
             onPress={() => navigation.navigate('Files')}
             accessibilityRole="button"
             hitSlop={12}>
-            <Text style={styles.seeAll}>{t('seeAll')} ›</Text>
+            <Text style={styles.seeAll}>{t('seeAll')}</Text>
           </TouchableOpacity>
         </View>
 
         {recents.length === 0 ? (
           <Text style={styles.empty}>{t('noScans')}</Text>
         ) : (
-          recents.slice(0, HOME_RECENTS).map(item => (
-            <TouchableOpacity
-              key={item.id}
-              style={styles.row}
-              onPress={() => open(item)}
-              onLongPress={() => navigation.navigate('Files')}
-              accessibilityRole="button"
-              accessibilityHint={t('recentHint')}>
-              {item.thumbnail ? (
-                <Image
-                  source={{uri: `file://${item.thumbnail}`}}
-                  style={styles.thumb}
-                />
-              ) : (
-                <View style={[styles.thumb, styles.thumbEmpty]} />
-              )}
-              <View style={styles.rowText}>
-                <Text style={styles.rowName} numberOfLines={1}>
-                  {item.name}
-                </Text>
-                <Text
-                  style={[
-                    styles.rowMeta,
-                    missing.has(item.id) && styles.rowMissing,
-                  ]}
-                  numberOfLines={1}>
-                  {missing.has(item.id)
-                    ? t('fileMissing')
-                    : [
-                        new Date(item.savedAt).toLocaleDateString(LOCALE),
-                        projectName(item.projectId),
-                        item.mimeType === 'application/pdf' ? 'PDF' : 'JPG',
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          ))
+          recents.slice(0, HOME_RECENTS).map(item => {
+            const isPdf = item.mimeType === 'application/pdf';
+            return (
+              <TouchableOpacity
+                key={item.id}
+                style={styles.row}
+                onPress={() => open(item)}
+                onLongPress={() => navigation.navigate('Files')}
+                accessibilityRole="button"
+                accessibilityHint={t('recentHint')}>
+                {item.thumbnail ? (
+                  <Image
+                    source={{uri: `file://${item.thumbnail}`}}
+                    style={styles.thumb}
+                  />
+                ) : (
+                  <View
+                    style={[
+                      styles.thumb,
+                      styles.badge,
+                      {
+                        backgroundColor: isPdf
+                          ? theme.primary
+                          : theme.secondary,
+                      },
+                    ]}>
+                    <Text style={styles.badgeText}>
+                      {isPdf ? 'PDF' : 'JPG'}
+                    </Text>
+                  </View>
+                )}
+                <View style={styles.rowText}>
+                  <Text style={styles.rowName} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.rowMeta,
+                      missing.has(item.id) && styles.rowMissing,
+                    ]}
+                    numberOfLines={1}>
+                    {missing.has(item.id)
+                      ? t('fileMissing')
+                      : [
+                          new Date(item.savedAt).toLocaleDateString(LOCALE),
+                          projectName(item.projectId),
+                          isPdf ? 'PDF' : 'JPG',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            );
+          })
         )}
       </ScrollView>
       <TabBar current="Home" />
@@ -180,73 +229,107 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {flex: 1, backgroundColor: '#fff'},
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingTop: 16,
-    paddingHorizontal: 20,
-    paddingBottom: 8,
-  },
-  title: {fontSize: 28, fontWeight: '700', color: '#1a1a1a', flex: 1},
-  content: {padding: 20, gap: 14},
-  scanCard: {
-    backgroundColor: '#2563eb',
-    borderRadius: 24,
-    paddingVertical: 36,
-    alignItems: 'center',
-    gap: 8,
-    minHeight: 180,
-    justifyContent: 'center',
-    elevation: 6,
-    shadowColor: '#2563eb',
-    shadowOffset: {width: 0, height: 6},
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-  },
-  scanIcon: {fontSize: 48, color: '#fff'},
-  scanTitle: {fontSize: 24, fontWeight: '700', color: '#fff'},
-  scanSubtitle: {fontSize: 14, color: '#dbeafe'},
-  editCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: '#c7d2fe',
-    backgroundColor: '#eef2ff',
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-  },
-  editIcon: {fontSize: 22, color: '#1e40af'},
-  editText: {fontSize: 16, fontWeight: '600', color: '#1e40af'},
-  sectionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 10,
-  },
-  sectionTitle: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#555',
-    textTransform: 'uppercase',
-  },
-  seeAll: {fontSize: 14, fontWeight: '600', color: '#2563eb'},
-  empty: {color: '#888', textAlign: 'center', paddingVertical: 16},
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 8,
-    borderRadius: 12,
-    backgroundColor: '#f7f7f8',
-  },
-  thumb: {width: 40, height: 54, borderRadius: 6, backgroundColor: '#e5e7eb'},
-  thumbEmpty: {borderWidth: 1, borderColor: '#e0e0e0'},
-  rowText: {flex: 1},
-  rowName: {fontSize: 15, color: '#1a1a1a', fontWeight: '500'},
-  rowMeta: {fontSize: 12, color: '#666', marginTop: 2},
-  rowMissing: {color: '#c2410c'},
-});
+const HERO_HEIGHT = 210;
+
+const makeStyles = (theme: Palette) =>
+  StyleSheet.create({
+    container: {flex: 1, backgroundColor: theme.background},
+    header: {paddingTop: 16, paddingHorizontal: 24, paddingBottom: 4},
+    kicker: {
+      fontFamily: fonts.mono,
+      fontSize: 11,
+      letterSpacing: 2,
+      color: theme.textMuted,
+    },
+    title: {
+      fontFamily: fonts.bold,
+      fontSize: 28,
+      letterSpacing: -0.5,
+      color: theme.text,
+    },
+    content: {padding: 24, paddingTop: 16, gap: 12},
+    // La card resta scura anche nel tema chiaro (colori di `dark`): è il
+    // "marchio" della home.
+    scanCard: {
+      height: HERO_HEIGHT,
+      borderRadius: radius.hero,
+      backgroundColor: theme.hero,
+      borderWidth: 1,
+      borderColor: theme.heroBorder,
+      overflow: 'hidden',
+      justifyContent: 'flex-end',
+    },
+    scanFooter: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      padding: 18,
+      gap: 12,
+    },
+    scanTexts: {flex: 1},
+    scanTitle: {fontFamily: fonts.bold, fontSize: 24, color: theme.heroText},
+    scanSubtitle: {fontFamily: fonts.mono, fontSize: 11, color: dark.textMuted},
+    scanButton: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      backgroundColor: dark.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      boxShadow: '0 0 24px rgba(255, 138, 76, 0.6)',
+    },
+    editCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      minHeight: 56,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: theme.border,
+      paddingHorizontal: 16,
+    },
+    editText: {fontFamily: fonts.medium, fontSize: 15, color: theme.text},
+    sectionRow: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      marginTop: 10,
+    },
+    sectionTitle: {
+      flex: 1,
+      fontFamily: fonts.mono,
+      fontSize: 12,
+      letterSpacing: 3,
+      color: theme.textMuted,
+    },
+    seeAll: {fontFamily: fonts.medium, fontSize: 13, color: theme.primary},
+    empty: {
+      fontFamily: fonts.regular,
+      color: theme.textMuted,
+      textAlign: 'center',
+      paddingVertical: 16,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      borderRadius: radius.medium,
+      backgroundColor: theme.surface,
+    },
+    thumb: {width: 40, height: 52, borderRadius: radius.small},
+    badge: {alignItems: 'center', justifyContent: 'center'},
+    badgeText: {
+      fontFamily: fonts.monoBold,
+      fontSize: 10,
+      color: theme.onPrimary,
+    },
+    rowText: {flex: 1},
+    rowName: {fontFamily: fonts.medium, fontSize: 15, color: theme.text},
+    rowMeta: {
+      fontFamily: fonts.mono,
+      fontSize: 11,
+      color: theme.textMuted,
+      marginTop: 2,
+    },
+    rowMissing: {color: theme.danger},
+  });
