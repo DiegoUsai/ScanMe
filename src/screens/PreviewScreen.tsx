@@ -1,4 +1,4 @@
-import React, {useState, useCallback, useEffect, useRef} from 'react';
+import React, {useState, useCallback, useEffect, useRef, useMemo} from 'react';
 import {
   View,
   Text,
@@ -49,6 +49,9 @@ import {
   resolveDestination,
 } from '../settings/projects';
 import type {RootStackParamList} from '../App';
+import {fonts, radius, useTheme} from '../theme';
+import type {Palette} from '../theme';
+import Icon from '../components/Icon';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Preview'>;
 
@@ -61,6 +64,8 @@ function pageFileName(baseName: string, index: number, total: number): string {
 }
 
 export default function PreviewScreen({route, navigation}: Props) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const {pages, pageSizes, pdfUri, projectId: initialProjectId} = route.params;
   const [currentPage, setCurrentPage] = useState(0);
   const size = pageSizes?.[currentPage];
@@ -370,7 +375,9 @@ export default function PreviewScreen({route, navigation}: Props) {
           accessibilityRole="button"
           accessibilityLabel={t('back')}
           hitSlop={12}>
-          <Text style={styles.backButton}>←</Text>
+          <View style={styles.backButton}>
+            <Icon name="back" color={theme.text} />
+          </View>
         </TouchableOpacity>
         <Text style={styles.title}>{t('preview')}</Text>
         <View style={styles.headerInfo}>
@@ -543,121 +550,158 @@ export default function PreviewScreen({route, navigation}: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {flex: 1, backgroundColor: '#fff'},
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-    gap: 12,
-  },
-  backButton: {fontSize: 24, color: '#2563eb', paddingRight: 4},
-  title: {fontSize: 20, fontWeight: '600', color: '#1a1a1a', flex: 1},
-  headerInfo: {alignItems: 'flex-end'},
-  pageCount: {fontSize: 14, color: '#888'},
-  pageSize: {fontSize: 11, color: '#aaa'},
-  previewContainer: {
-    flex: 1,
-    backgroundColor: '#f5f5f5',
-    margin: 16,
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
-  previewImage: {
-    height: '100%',
-  },
-  dotsContent: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    gap: 8,
-    height: 48,
-  },
-  dot: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#f0f0f0',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  dotActive: {backgroundColor: '#2563eb'},
-  dotText: {fontSize: 14, color: '#666'},
-  dotTextActive: {color: '#fff', fontWeight: '600'},
-  fileNameContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  label: {fontSize: 12, color: '#888', marginBottom: 4},
-  fileNameInput: {
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: '#1a1a1a',
-  },
-  formatContainer: {paddingHorizontal: 16, paddingBottom: 12},
-  projectContainer: {paddingBottom: 12},
-  projectLabel: {paddingHorizontal: 16},
-  // A capo invece dello scorrimento: così si vedono tutti i progetti.
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    paddingHorizontal: 16,
-  },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 16,
-    backgroundColor: '#f0f0f0',
-  },
-  chipActive: {backgroundColor: '#2563eb'},
-  chipAdd: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#2563eb',
-    borderStyle: 'dashed',
-  },
-  chipAddText: {fontSize: 14, color: '#2563eb', fontWeight: '600'},
-  chipText: {fontSize: 14, color: '#444'},
-  chipTextActive: {color: '#fff', fontWeight: '600'},
-  destinationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    gap: 12,
-  },
-  destinationText: {flex: 1},
-  destinationName: {fontSize: 15, color: '#1a1a1a'},
-  changeLink: {fontSize: 15, color: '#2563eb', fontWeight: '600'},
-  actions: {
-    flexDirection: 'row',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingBottom: 24,
-  },
-  primaryButton: {
-    flex: 1,
-    backgroundColor: '#2563eb',
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  primaryButtonText: {color: '#fff', fontSize: 16, fontWeight: '600'},
-  secondaryButton: {
-    flex: 1,
-    backgroundColor: '#eef2ff',
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  secondaryButtonText: {color: '#2563eb', fontSize: 16, fontWeight: '600'},
-  buttonDisabled: {opacity: 0.5},
-});
+const makeStyles = (theme: Palette) =>
+  StyleSheet.create({
+    container: {flex: 1, backgroundColor: theme.background},
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 12,
+      paddingTop: 16,
+      paddingBottom: 8,
+      gap: 6,
+    },
+    backButton: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    title: {fontFamily: fonts.bold, fontSize: 22, color: theme.text, flex: 1},
+    headerInfo: {alignItems: 'flex-end', paddingRight: 12},
+    pageCount: {fontFamily: fonts.mono, fontSize: 12, color: theme.textMuted},
+    pageSize: {fontFamily: fonts.mono, fontSize: 10, color: theme.textMuted},
+    previewContainer: {
+      flex: 1,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.border,
+      marginHorizontal: 24,
+      marginVertical: 12,
+      borderRadius: radius.medium,
+      overflow: 'hidden',
+    },
+    previewImage: {
+      height: '100%',
+    },
+    dotsContent: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      gap: 8,
+      height: 48,
+    },
+    dot: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: theme.border,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    dotActive: {backgroundColor: theme.primary, borderColor: theme.primary},
+    dotText: {fontFamily: fonts.mono, fontSize: 13, color: theme.textMuted},
+    dotTextActive: {fontFamily: fonts.monoBold, color: theme.onPrimary},
+    fileNameContainer: {
+      paddingHorizontal: 24,
+      paddingVertical: 12,
+    },
+    label: {
+      fontFamily: fonts.mono,
+      fontSize: 11,
+      letterSpacing: 2,
+      textTransform: 'uppercase',
+      color: theme.textMuted,
+      marginBottom: 6,
+    },
+    fileNameInput: {
+      borderWidth: 1,
+      borderColor: theme.border,
+      backgroundColor: theme.surface,
+      borderRadius: radius.small,
+      paddingHorizontal: 14,
+      paddingVertical: 11,
+      fontSize: 15,
+      fontFamily: fonts.regular,
+      color: theme.text,
+    },
+    formatContainer: {paddingHorizontal: 24, paddingBottom: 12},
+    projectContainer: {paddingBottom: 12},
+    projectLabel: {paddingHorizontal: 24},
+    // A capo invece dello scorrimento: così si vedono tutti i progetti.
+    chips: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      paddingHorizontal: 24,
+    },
+    chip: {
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: radius.chip,
+      borderWidth: 1,
+      borderColor: theme.border,
+    },
+    chipActive: {
+      backgroundColor: theme.chipSelected,
+      borderColor: theme.chipSelected,
+    },
+    chipAdd: {
+      borderColor: theme.tertiary,
+      borderStyle: 'dashed',
+    },
+    chipAddText: {fontFamily: fonts.bold, fontSize: 13, color: theme.tertiary},
+    chipText: {fontFamily: fonts.regular, fontSize: 13, color: theme.text},
+    chipTextActive: {fontFamily: fonts.bold, color: theme.chipSelectedText},
+    destinationRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginHorizontal: 24,
+      marginBottom: 16,
+      padding: 14,
+      gap: 12,
+      borderRadius: radius.medium,
+      borderWidth: 1,
+      borderColor: theme.border,
+      backgroundColor: theme.surface,
+    },
+    destinationText: {flex: 1},
+    destinationName: {
+      fontFamily: fonts.medium,
+      fontSize: 15,
+      color: theme.text,
+    },
+    changeLink: {fontFamily: fonts.bold, fontSize: 14, color: theme.primary},
+    actions: {
+      flexDirection: 'row',
+      gap: 12,
+      paddingHorizontal: 24,
+      paddingBottom: 24,
+    },
+    // Il pulsante principale ha il tramonto in entrambi i temi.
+    primaryButton: {
+      flex: 1,
+      borderRadius: radius.medium,
+      paddingVertical: 15,
+      alignItems: 'center',
+      backgroundImage: 'linear-gradient(90deg, #FF8A4C, #FF4F9A)',
+      boxShadow: '0 0 20px rgba(255, 79, 154, 0.35)',
+    },
+    primaryButtonText: {fontFamily: fonts.bold, color: '#120E2E', fontSize: 16},
+    secondaryButton: {
+      flex: 1,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: radius.medium,
+      paddingVertical: 15,
+      alignItems: 'center',
+    },
+    secondaryButtonText: {
+      fontFamily: fonts.medium,
+      color: theme.text,
+      fontSize: 15,
+    },
+    buttonDisabled: {opacity: 0.5},
+  });

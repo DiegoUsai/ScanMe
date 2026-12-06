@@ -113,7 +113,7 @@ const strings = {
     editPdf: 'Modifica un PDF esistente',
     editPages: 'Modifica pagine',
     editPdfHint:
-      'Tocca una pagina per selezionarla. Le pagine verdi sono nuove scansioni.',
+      'Tocca una pagina per selezionarla. Le pagine con il bollino colorato sono nuove scansioni.',
     pdfOpenError: 'Impossibile aprire questo PDF',
     pdfProtected: 'Il PDF è protetto da password e non si può modificare',
     insertBefore: '+ Prima',
@@ -265,7 +265,7 @@ const strings = {
     allFiles: 'All',
     editPdf: 'Edit an existing PDF',
     editPages: 'Edit pages',
-    editPdfHint: 'Tap a page to select it. Green pages are new scans.',
+    editPdfHint: 'Tap a page to select it. Pages with a colored badge are new scans.',
     pdfOpenError: 'This PDF cannot be opened',
     pdfProtected: 'The PDF is password-protected and cannot be edited',
     insertBefore: '+ Before',
