@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Primo piano dell'icona adattiva: sole al tramonto dentro gli angoli dello scanner. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M36,55.20a18,18 0 1,0 36,0a18,18 0 1,0 -36,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="37.20"
+                android:endX="54"
+                android:endY="73.20">
+                <item android:offset="0" android:color="#FFFFD36E" />
+                <item android:offset="0.5" android:color="#FFFF8A4C" />
+                <item android:offset="1" android:color="#FFFF4F9A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#120E2E" android:pathData="M33.60,57.60h40.80v1.80h-40.80z"/><path android:fillColor="#120E2E" android:pathData="M33.60,62.40h40.80v2.40h-40.80z"/><path android:fillColor="#120E2E" android:pathData="M33.60,67.80h40.80v3.00h-40.80z"/>
+    <path
+        android:pathData="M31.20,40.80V33.60H38.40M69.60,33.60H76.80V40.80M76.80,67.20V74.40H69.60M38.40,74.40H31.20V67.20"
+        android:strokeColor="#39E0D0"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
