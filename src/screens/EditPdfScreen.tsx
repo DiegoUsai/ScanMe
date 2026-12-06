@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState, useMemo} from 'react';
 import {
   View,
   Text,
@@ -42,6 +42,9 @@ import {saveToDevice, sanitizeFileName, cleanTempFiles} from '../utils/files';
 import {addRecent} from '../recents/recents';
 import {releaseFileIfUnused} from '../settings/grants';
 import type {RootStackParamList} from '../App';
+import {fonts, radius, useTheme} from '../theme';
+import type {Palette} from '../theme';
+import Icon from '../components/Icon';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditPdf'>;
 
@@ -49,6 +52,8 @@ const THUMB_SIZE = 360;
 type ScanAction = 'before' | 'after' | 'replace' | 'end';
 
 export default function EditPdfScreen({route, navigation}: Props) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const {pdf} = route.params;
   const {settings} = useSettings();
   const [pages, setPages] = useState<EditorPage[]>([]);
@@ -306,7 +311,9 @@ export default function EditPdfScreen({route, navigation}: Props) {
           accessibilityRole="button"
           accessibilityLabel={t('back')}
           hitSlop={12}>
-          <Text style={styles.backButton}>←</Text>
+          <View style={styles.backButton}>
+            <Icon name="back" color={theme.text} />
+          </View>
         </TouchableOpacity>
         <View style={styles.headerText}>
           <Text style={styles.title} numberOfLines={1}>
@@ -320,7 +327,7 @@ export default function EditPdfScreen({route, navigation}: Props) {
       </View>
 
       {loading ? (
-        <ActivityIndicator style={styles.loader} color="#2563eb" />
+        <ActivityIndicator style={styles.loader} color={theme.primary} />
       ) : (
         <FlatList
           data={pages}
@@ -409,7 +416,7 @@ export default function EditPdfScreen({route, navigation}: Props) {
           disabled={!modified || busy}
           accessibilityRole="button">
           {busy ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color="#120E2E" />
           ) : (
             <Text style={styles.saveButtonText}>{t('save')}</Text>
           )}
@@ -430,6 +437,8 @@ function Tool({
   disabled?: boolean;
   danger?: boolean;
 }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   return (
     <TouchableOpacity
       style={[styles.tool, disabled && styles.disabled]}
@@ -443,70 +452,92 @@ function Tool({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {flex: 1, backgroundColor: '#fff'},
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-    gap: 12,
-  },
-  backButton: {fontSize: 24, color: '#2563eb', paddingRight: 4},
-  headerText: {flex: 1},
-  title: {fontSize: 18, fontWeight: '600', color: '#1a1a1a'},
-  subtitle: {fontSize: 13, color: '#888'},
-  loader: {flex: 1},
-  hint: {fontSize: 12, color: '#888', paddingBottom: 8},
-  grid: {padding: 12},
-  gridRow: {gap: 8, marginBottom: 8},
-  cell: {
-    flex: 1 / 3,
-    aspectRatio: 0.72,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: 'transparent',
-    backgroundColor: '#f5f5f5',
-    overflow: 'hidden',
-  },
-  cellSelected: {borderColor: '#2563eb'},
-  thumb: {width: '100%', height: '100%'},
-  badge: {
-    position: 'absolute',
-    top: 4,
-    left: 4,
-    minWidth: 22,
-    paddingHorizontal: 6,
-    borderRadius: 11,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    alignItems: 'center',
-  },
-  badgeNew: {backgroundColor: '#16a34a'},
-  badgeText: {color: '#fff', fontSize: 12, fontWeight: '600'},
-  toolbar: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    justifyContent: 'center',
-  },
-  tool: {
-    backgroundColor: '#eef2ff',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  toolText: {color: '#2563eb', fontWeight: '600', fontSize: 14},
-  toolDanger: {color: '#dc2626'},
-  disabled: {opacity: 0.4},
-  footer: {padding: 16, paddingBottom: 24},
-  saveButton: {
-    backgroundColor: '#2563eb',
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  saveButtonText: {color: '#fff', fontSize: 16, fontWeight: '600'},
-});
+const makeStyles = (theme: Palette) =>
+  StyleSheet.create({
+    container: {flex: 1, backgroundColor: theme.background},
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 12,
+      paddingTop: 16,
+      paddingBottom: 8,
+      gap: 6,
+    },
+    backButton: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    headerText: {flex: 1},
+    title: {fontFamily: fonts.bold, fontSize: 22, color: theme.text},
+    subtitle: {fontFamily: fonts.mono, fontSize: 11, color: theme.textMuted},
+    loader: {flex: 1},
+    hint: {
+      fontFamily: fonts.regular,
+      fontSize: 13,
+      lineHeight: 18,
+      color: theme.textMuted,
+      paddingBottom: 10,
+    },
+    grid: {paddingHorizontal: 20, paddingVertical: 8},
+    gridRow: {gap: 12, marginBottom: 12},
+    cell: {
+      flex: 1 / 3,
+      aspectRatio: 0.72,
+      borderRadius: radius.small,
+      borderWidth: 2,
+      borderColor: theme.border,
+      backgroundColor: theme.surface,
+      overflow: 'hidden',
+    },
+    cellSelected: {
+      borderColor: theme.primary,
+      boxShadow: `0 0 14px ${theme.primary}`,
+    },
+    thumb: {width: '100%', height: '100%'},
+    badge: {
+      position: 'absolute',
+      top: 4,
+      left: 4,
+      minWidth: 22,
+      paddingHorizontal: 6,
+      borderRadius: 11,
+      backgroundColor: 'rgba(18,14,46,0.75)',
+      alignItems: 'center',
+    },
+    // Verde acqua scuro in entrambi i temi: il testo bianco resta leggibile.
+    badgeNew: {backgroundColor: '#0B7168'},
+    badgeText: {fontFamily: fonts.monoBold, color: '#FFFFFF', fontSize: 11},
+    toolbar: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginHorizontal: 20,
+      marginTop: 8,
+      padding: 8,
+      borderRadius: radius.large,
+      borderWidth: 1,
+      borderColor: theme.border,
+      backgroundColor: theme.surface,
+      justifyContent: 'center',
+    },
+    tool: {
+      minHeight: 44,
+      justifyContent: 'center',
+      borderRadius: radius.small,
+      paddingHorizontal: 12,
+    },
+    toolText: {fontFamily: fonts.medium, color: theme.text, fontSize: 14},
+    toolDanger: {color: theme.danger},
+    disabled: {opacity: 0.4},
+    footer: {paddingHorizontal: 24, paddingTop: 16, paddingBottom: 24},
+    saveButton: {
+      borderRadius: radius.medium,
+      paddingVertical: 15,
+      alignItems: 'center',
+      backgroundImage: 'linear-gradient(90deg, #FF8A4C, #FF4F9A)',
+      boxShadow: '0 0 20px rgba(255, 79, 154, 0.35)',
+    },
+    saveButtonText: {fontFamily: fonts.bold, color: '#120E2E', fontSize: 16},
+  });
