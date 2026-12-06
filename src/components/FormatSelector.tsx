@@ -1,8 +1,10 @@
-import React from 'react';
+import React, {useMemo} from 'react';
 import {View, Text, StyleSheet, TouchableOpacity} from 'react-native';
 import {t} from '../i18n';
 import type {StringKey} from '../i18n';
 import type {OutputFormat} from '../settings/settings';
+import {fonts, radius, useTheme} from '../theme';
+import type {Palette} from '../theme';
 
 const FORMAT_LABEL: Record<OutputFormat, StringKey> = {
   pdf: 'formatPdf',
@@ -30,6 +32,8 @@ export default function FormatSelector({
   onChange,
   disabled,
 }: Props) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   return (
     <View>
       <View style={styles.segmented} accessibilityRole="radiogroup">
@@ -56,28 +60,28 @@ export default function FormatSelector({
   );
 }
 
-const styles = StyleSheet.create({
-  segmented: {
-    flexDirection: 'row',
-    backgroundColor: '#f0f0f0',
-    borderRadius: 10,
-    padding: 3,
-  },
-  segment: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  segmentActive: {
-    backgroundColor: '#fff',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: {width: 0, height: 1},
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-  },
-  segmentText: {fontSize: 14, color: '#666', fontWeight: '500'},
-  segmentTextActive: {color: '#2563eb', fontWeight: '600'},
-  hint: {fontSize: 12, color: '#888', marginTop: 6},
-});
+const makeStyles = (theme: Palette) =>
+  StyleSheet.create({
+    segmented: {flexDirection: 'row', gap: 8},
+    segment: {
+      flex: 1,
+      minHeight: 44,
+      justifyContent: 'center',
+      borderRadius: radius.small,
+      borderWidth: 1,
+      borderColor: theme.border,
+      alignItems: 'center',
+    },
+    segmentActive: {
+      backgroundColor: theme.primary,
+      borderColor: theme.primary,
+    },
+    segmentText: {fontFamily: fonts.regular, fontSize: 14, color: theme.text},
+    segmentTextActive: {fontFamily: fonts.bold, color: theme.onPrimary},
+    hint: {
+      fontFamily: fonts.regular,
+      fontSize: 12,
+      color: theme.textMuted,
+      marginTop: 6,
+    },
+  });
