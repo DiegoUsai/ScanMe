@@ -540,10 +540,9 @@ export default function PreviewScreen({route, navigation}: Props) {
           style={[styles.secondaryButton, saving && styles.buttonDisabled]}
           onPress={handleShare}
           disabled={saving}
-          accessibilityRole="button">
-          <Text style={styles.secondaryButtonText}>
-            {t('shareWithoutSaving')}
-          </Text>
+          accessibilityRole="button"
+          accessibilityLabel={t('shareWithoutSaving')}>
+          <Text style={styles.secondaryButtonText}>{t('share')}</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -686,10 +685,16 @@ const makeStyles = (theme: Palette) =>
       borderRadius: radius.medium,
       paddingVertical: 15,
       alignItems: 'center',
+      justifyContent: 'center',
       backgroundImage: 'linear-gradient(90deg, #FF8A4C, #FF4F9A)',
       boxShadow: '0 0 20px rgba(255, 79, 154, 0.35)',
     },
-    primaryButtonText: {fontFamily: fonts.bold, color: '#120E2E', fontSize: 16},
+    primaryButtonText: {
+      fontFamily: fonts.bold,
+      color: '#120E2E',
+      fontSize: 16,
+      textAlign: 'center',
+    },
     secondaryButton: {
       flex: 1,
       borderWidth: 1,
@@ -697,11 +702,13 @@ const makeStyles = (theme: Palette) =>
       borderRadius: radius.medium,
       paddingVertical: 15,
       alignItems: 'center',
+      justifyContent: 'center',
     },
     secondaryButtonText: {
       fontFamily: fonts.medium,
       color: theme.text,
       fontSize: 15,
+      textAlign: 'center',
     },
     buttonDisabled: {opacity: 0.5},
   });
