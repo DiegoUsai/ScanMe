@@ -11,8 +11,8 @@ import {
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
-import Share from 'react-native-share';
 import {removeRecent, updateRecent} from '../recents/recents';
+import {isTemporary, timeLeft, TEMP_PROJECT_ID} from '../recents/temp';
 import {useRecents} from '../recents/useRecents';
 import ProjectFilter from '../components/ProjectFilter';
 import TabBar from '../components/TabBar';
@@ -21,7 +21,7 @@ import ActionSheet from '../components/ActionSheet';
 import type {SheetOption} from '../components/ActionSheet';
 import type {Project} from '../settings/settings';
 import type {RecentFile} from '../recents/recents';
-import {StorageErrorCode} from '../native/StorageAccess';
+import {shareFiles, StorageErrorCode} from '../native/StorageAccess';
 import {useSettings} from '../settings/SettingsContext';
 import {pickPdf, loadPdf, PdfErrorCode} from '../native/PdfEditor';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -39,15 +39,27 @@ export default function FilesScreen() {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const navigation = useNavigation<Nav>();
-  const {recents, setRecents, missing, open: handleOpen} = useRecents();
+  const {recents, setRecents, missing, open: handleOpen, now} = useRecents();
   const {settings} = useSettings();
   // Filtro per progetto: undefined = tutti i file.
   const [filter, setFilter] = useState<string | undefined>(undefined);
-  const activeFilter = settings.projects.some(p => p.id === filter)
+  // Il progetto "Temp" compare da solo quando contiene qualcosa.
+  const filterProjects = useMemo(
+    () =>
+      recents.some(isTemporary)
+        ? [{id: TEMP_PROJECT_ID, name: t('tempProject')}, ...settings.projects]
+        : settings.projects,
+    [recents, settings.projects],
+  );
+  const activeFilter = filterProjects.some(p => p.id === filter)
     ? filter
     : undefined;
   const visibleRecents = activeFilter
-    ? recents.filter(r => r.projectId === activeFilter)
+    ? recents.filter(r =>
+        activeFilter === TEMP_PROJECT_ID
+          ? isTemporary(r)
+          : r.projectId === activeFilter,
+      )
     : recents;
   /** Apre l'editor su un PDF scelto ora o già presente negli ultimi file. */
   const openEditor = useCallback(
@@ -78,7 +90,9 @@ export default function FilesScreen() {
   } | null>(null);
   const [moving, setMoving] = useState(false);
   const projectName = (item: RecentFile) =>
-    settings.projects.find(p => p.id === item.projectId)?.name;
+    isTemporary(item)
+      ? t('tempProject')
+      : settings.projects.find(p => p.id === item.projectId)?.name;
 
   /** Sposta il file nella posizione del progetto scelto: è il progetto che comanda. */
   const moveTo = useCallback(
@@ -115,12 +129,14 @@ export default function FilesScreen() {
   const chooseProject = useCallback(
     (item: RecentFile) => {
       setSheet({
-        title: t('moveToProject'),
-        subtitle: t('moveToProjectHint'),
+        title: isTemporary(item) ? t('keepFile') : t('moveToProject'),
+        subtitle: isTemporary(item)
+          ? t('keepFileHint')
+          : t('moveToProjectHint'),
         options: [undefined, ...settings.projects].map(p => ({
           label: p ? p.name : t('noProject'),
           detail: describeLocation(p, settings),
-          selected: (p?.id ?? undefined) === (item.projectId ?? undefined),
+          selected: !isTemporary(item) && p?.id === item.projectId,
           onPress: () => moveTo(item, p),
         })),
       });
@@ -135,7 +151,7 @@ export default function FilesScreen() {
       const options: SheetOption[] = [];
       if (!isMissing) {
         options.push({
-          label: t('moveToProject'),
+          label: isTemporary(item) ? t('keepFile') : t('moveToProject'),
           onPress: () => chooseProject(item),
         });
         if (isPdf) {
@@ -147,13 +163,13 @@ export default function FilesScreen() {
         options.push({
           label: t('share'),
           onPress: () =>
-            Share.open({url: item.uri, type: item.mimeType}).catch(
-              () => undefined,
+            shareFiles(item.uris ?? [item.uri], item.mimeType).catch(() =>
+              Alert.alert(t('error'), t('shareError')),
             ),
         });
       }
       options.push({
-        label: t('removeFromList'),
+        label: isTemporary(item) ? t('deleteNow') : t('removeFromList'),
         destructive: true,
         onPress: async () => setRecents(await removeRecent(item.id)),
       });
@@ -186,15 +202,18 @@ export default function FilesScreen() {
           keyExtractor={item => item.id}
           ListHeaderComponent={
             <View>
-              {settings.projects.length > 0 && (
+              {filterProjects.length > 0 && (
                 <View style={styles.filter}>
                   <ProjectFilter
-                    projects={settings.projects}
+                    projects={filterProjects}
                     value={activeFilter}
                     onChange={setFilter}
                     onManage={() => navigation.navigate('Projects')}
                   />
                 </View>
+              )}
+              {activeFilter === TEMP_PROJECT_ID && (
+                <Text style={styles.tempInfo}>{t('tempInfo')}</Text>
               )}
             </View>
           }
@@ -236,10 +255,18 @@ export default function FilesScreen() {
                 <Text
                   style={[
                     styles.rowMeta,
+                    item.expiresAt !== undefined && styles.rowExpiring,
                     missing.has(item.id) && styles.rowMissing,
                   ]}
                   numberOfLines={1}>
-                  {missing.has(item.id) ? t('fileMissing') : item.destination}
+                  {missing.has(item.id)
+                    ? t('fileMissing')
+                    : item.expiresAt !== undefined
+                    ? t('tempExpires').replace(
+                        '{time}',
+                        timeLeft(item.expiresAt, now),
+                      )
+                    : item.destination}
                 </Text>
               </View>
               <TouchableOpacity
@@ -341,7 +368,16 @@ const makeStyles = (theme: Palette) =>
       color: theme.textMuted,
       marginTop: 2,
     },
+    rowExpiring: {color: theme.primary},
     rowMissing: {color: theme.danger},
+    tempInfo: {
+      fontFamily: fonts.regular,
+      fontSize: 13,
+      lineHeight: 19,
+      color: theme.textMuted,
+      marginHorizontal: 24,
+      marginBottom: 12,
+    },
     projectBadge: {
       alignSelf: 'flex-start',
       borderRadius: radius.chip,

@@ -289,14 +289,16 @@ class PdfEditorModule(reactContext: ReactApplicationContext) :
     }
 
     private fun canWrite(uri: Uri): Boolean = try {
+        // Una copia temporanea non si sovrascrive: le modifiche andrebbero
+        // perse alla scadenza, quindi si salva sempre un nuovo file.
         // "rw" apre senza troncare: serve solo a verificare il permesso.
-        reactApplicationContext.contentResolver.openFileDescriptor(uri, "rw")?.use { true } ?: false
+        uri.scheme != "file" && reactApplicationContext.contentResolver.openFileDescriptor(uri, "rw")?.use { true } == true
     } catch (e: Exception) {
         false
     }
 
     private fun displayName(uri: Uri): String? = try {
-        reactApplicationContext.contentResolver.query(
+        if (uri.scheme == "file") uri.lastPathSegment else reactApplicationContext.contentResolver.query(
             uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
         )?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
     } catch (e: Exception) {

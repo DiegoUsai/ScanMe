@@ -1,6 +1,7 @@
 package com.scanmeapp
 
 import android.app.Activity
+import android.content.ClipData
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -27,11 +28,13 @@ class StorageAccessModule(reactContext: ReactApplicationContext) :
     companion object {
         const val NAME = "StorageAccess"
         private const val REQUEST_CODE_PICK_FOLDER = 2001
+        private const val REQUEST_CODE_SHARE = 2002
         private const val PERMISSION_FLAGS =
             Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     }
 
     private var pickPromise: Promise? = null
+    private var sharePromise: Promise? = null
 
     init {
         reactContext.addActivityEventListener(this)
@@ -64,6 +67,11 @@ class StorageAccessModule(reactContext: ReactApplicationContext) :
     }
 
     override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQUEST_CODE_SHARE) {
+            sharePromise?.resolve(null)
+            sharePromise = null
+            return
+        }
         if (requestCode != REQUEST_CODE_PICK_FOLDER) return
         val promise = pickPromise ?: return
         pickPromise = null
@@ -232,9 +240,14 @@ class StorageAccessModule(reactContext: ReactApplicationContext) :
         }
     }
 
-    /** true se il documento `content://` esiste ancora ed è leggibile. */
+    /** true se il documento (`content://` o copia temporanea) esiste ancora ed è leggibile. */
     @ReactMethod
     fun exists(uri: String, promise: Promise) {
+        val parsed = Uri.parse(uri)
+        if (parsed.scheme == "file") {
+            promise.resolve(parsed.path?.let { File(it).isFile } == true)
+            return
+        }
         try {
             reactApplicationContext.contentResolver.query(
                 Uri.parse(uri), arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null
@@ -255,13 +268,64 @@ class StorageAccessModule(reactContext: ReactApplicationContext) :
         }
         try {
             val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(Uri.parse(uri), mimeType)
+                setDataAndType(TempStore.shareableUri(reactApplicationContext, uri), mimeType)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             activity.startActivity(Intent.createChooser(intent, null))
             promise.resolve(null)
         } catch (e: Exception) {
             promise.reject("OPEN_ERROR", e.message ?: "No app can open this file")
+        }
+    }
+
+    /**
+     * Apre il foglio di condivisione di Android con uno o più file, salvati
+     * (`content://`) o temporanei (`file://`). Risolve quando il foglio si
+     * chiude: Android non dice se l'altra app ha davvero inviato il file.
+     */
+    @ReactMethod
+    fun shareFiles(uris: ReadableArray, mimeType: String, promise: Promise) {
+        val activity = reactApplicationContext.currentActivity
+        if (activity == null) {
+            promise.reject("NO_ACTIVITY", "No activity available")
+            return
+        }
+        try {
+            val shared = ArrayList<Uri>()
+            for (i in 0 until uris.size()) {
+                val uri = uris.getString(i) ?: continue
+                shared.add(TempStore.shareableUri(reactApplicationContext, uri))
+            }
+            require(shared.isNotEmpty()) { "No files to share" }
+            val intent = if (shared.size == 1) {
+                Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, shared[0])
+            } else {
+                Intent(Intent.ACTION_SEND_MULTIPLE)
+                    .putParcelableArrayListExtra(Intent.EXTRA_STREAM, shared)
+            }
+            intent.type = mimeType
+            // Il permesso di lettura vale per gli URI nel ClipData.
+            intent.clipData = ClipData.newRawUri(null, shared[0]).apply {
+                shared.drop(1).forEach { addItem(ClipData.Item(it)) }
+            }
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            activity.startActivityForResult(Intent.createChooser(intent, null), REQUEST_CODE_SHARE)
+            sharePromise?.resolve(null)
+            sharePromise = promise
+        } catch (e: Exception) {
+            promise.reject("SHARE_ERROR", e.message ?: "Cannot share files")
+        }
+    }
+
+    /** Cancella le copie temporanee scadute e programma la prossima pulizia. */
+    @ReactMethod
+    fun cleanTempStorage(promise: Promise) {
+        try {
+            TempStore.deleteExpired(reactApplicationContext)
+            TempStore.scheduleNext(reactApplicationContext)
+            promise.resolve(null)
+        } catch (e: Exception) {
+            promise.reject("CLEAN_ERROR", e.message ?: "Cannot clean temporary files")
         }
     }
 

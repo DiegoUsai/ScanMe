@@ -14,7 +14,9 @@ import {
 } from '../settings/projects';
 import type {Project, Settings} from '../settings/settings';
 import {t} from '../i18n';
+import {keepThumbnail} from './recents';
 import type {RecentFile} from './recents';
+import {deleteTempCopy, isTemporary} from './temp';
 
 export interface MoveResult {
   entry: RecentFile;
@@ -50,6 +52,7 @@ export function describeLocation(
  * Sposta un file salvato nella posizione di un progetto (o, senza progetto,
  * nella destinazione predefinita): è il progetto che comanda dove sta il file.
  * Prima copia, poi cancella l'originale, così un errore a metà non perde nulla.
+ * Una copia temporanea spostata diventa un file normale, senza scadenza.
  */
 export async function moveRecent(
   entry: RecentFile,
@@ -90,7 +93,14 @@ export async function moveRecent(
   } finally {
     await cleanTempFiles(temp);
   }
-  const removed = await Promise.all(sources.map(deleteSavedFile));
+  let thumbnail = entry.thumbnail;
+  let removed: boolean[];
+  if (isTemporary(entry)) {
+    thumbnail = await keepThumbnail(entry);
+    removed = [await deleteTempCopy(entry)];
+  } else {
+    removed = await Promise.all(sources.map(deleteSavedFile));
+  }
   return {
     entry: {
       ...entry,
@@ -98,6 +108,8 @@ export async function moveRecent(
       uris: created.length > 1 ? created : undefined,
       projectId: project?.id,
       destination: describeLocation(project, settings),
+      thumbnail,
+      expiresAt: undefined,
     },
     originalRemoved: removed.every(Boolean),
   };
@@ -110,6 +122,9 @@ export function needsMove(
   to: Project | undefined,
   settings: Settings,
 ): boolean {
+  if (isTemporary(entry)) {
+    return true;
+  }
   if (from?.id === to?.id && entry.projectId === to?.id) {
     return false;
   }

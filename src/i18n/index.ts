@@ -58,10 +58,21 @@ const strings = {
     formatJpgHint: 'Un file immagine per pagina',
     formatGalleryHint:
       'Una foto per pagina, visibile in Galleria (Pictures/ScanMe)',
-    shareWithoutSaving: 'Condividi senza salvare',
-    sharedNotSaved: 'Condiviso',
-    sharedNotSavedHint:
-      'Il documento non è stato salvato sul telefono: le copie temporanee vengono cancellate quando esci.',
+    shareWithTemp: 'Condividi, con una copia temporanea',
+    tempProject: 'Temp',
+    tempKept: 'Copia in Temp',
+    tempKeptHint:
+      "Se l'invio non è riuscito non serve rifare la scansione: trovi il documento in «File e progetti», nel progetto Temp, ancora per {time}. Poi viene cancellato.",
+    shareAgain: 'Condividi di nuovo',
+    tempExpires: 'Si cancella tra {time}',
+    tempInfo:
+      'Qui restano per 24 ore i documenti condivisi, poi vengono cancellati. Per tenerne uno, apri il suo menu e scegli «Conserva».',
+    keepFile: 'Conserva',
+    keepFileHint:
+      'Scegli dove salvarlo: il documento esce da Temp e non viene più cancellato.',
+    deleteNow: 'Elimina subito',
+    hour: 'ora',
+    hours: 'ore',
     keepEditing: 'Resta qui',
     done: 'Fatto',
     whereToSave: 'Dove salvare',
@@ -212,10 +223,21 @@ const strings = {
     formatPdfHint: 'One file with every page',
     formatJpgHint: 'One image file per page',
     formatGalleryHint: 'One photo per page, shown in Gallery (Pictures/ScanMe)',
-    shareWithoutSaving: 'Share without saving',
-    sharedNotSaved: 'Shared',
-    sharedNotSavedHint:
-      'The document was not saved on your phone: temporary copies are deleted when you leave.',
+    shareWithTemp: 'Share, keeping a temporary copy',
+    tempProject: 'Temp',
+    tempKept: 'Copy in Temp',
+    tempKeptHint:
+      'If sending failed there is no need to scan again: the document stays in "Files and projects", in the Temp project, for another {time}. Then it is deleted.',
+    shareAgain: 'Share again',
+    tempExpires: 'Deleted in {time}',
+    tempInfo:
+      'Shared documents stay here for 24 hours, then they are deleted. To keep one, open its menu and choose "Keep".',
+    keepFile: 'Keep',
+    keepFileHint:
+      'Choose where to save it: the document leaves Temp and is no longer deleted.',
+    deleteNow: 'Delete now',
+    hour: 'hour',
+    hours: 'hours',
     keepEditing: 'Stay here',
     done: 'Done',
     whereToSave: 'Where to save',
@@ -265,7 +287,8 @@ const strings = {
     allFiles: 'All',
     editPdf: 'Edit an existing PDF',
     editPages: 'Edit pages',
-    editPdfHint: 'Tap a page to select it. Pages with a colored badge are new scans.',
+    editPdfHint:
+      'Tap a page to select it. Pages with a colored badge are new scans.',
     pdfOpenError: 'This PDF cannot be opened',
     pdfProtected: 'The PDF is password-protected and cannot be edited',
     insertBefore: '+ Before',

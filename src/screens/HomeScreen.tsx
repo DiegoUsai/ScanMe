@@ -15,6 +15,7 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useRecents} from '../recents/useRecents';
+import {timeLeft} from '../recents/temp';
 import TabBar from '../components/TabBar';
 import Icon from '../components/Icon';
 import RetroSun from '../components/RetroSun';
@@ -38,7 +39,7 @@ const HOME_RECENTS = 3;
 export default function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const [scanning, setScanning] = useState(false);
-  const {recents, missing, open} = useRecents();
+  const {recents, missing, open, now} = useRecents();
   const {settings} = useSettings();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -205,11 +206,17 @@ export default function HomeScreen() {
                   <Text
                     style={[
                       styles.rowMeta,
+                      item.expiresAt !== undefined && styles.rowExpiring,
                       missing.has(item.id) && styles.rowMissing,
                     ]}
                     numberOfLines={1}>
                     {missing.has(item.id)
                       ? t('fileMissing')
+                      : item.expiresAt !== undefined
+                      ? `${t('tempProject')} · ${t('tempExpires').replace(
+                          '{time}',
+                          timeLeft(item.expiresAt, now),
+                        )}`
                       : [
                           new Date(item.savedAt).toLocaleDateString(LOCALE),
                           projectName(item.projectId),
@@ -331,5 +338,6 @@ const makeStyles = (theme: Palette) =>
       color: theme.textMuted,
       marginTop: 2,
     },
+    rowExpiring: {color: theme.primary},
     rowMissing: {color: theme.danger},
   });

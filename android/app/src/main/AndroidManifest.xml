@@ -29,5 +29,20 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
       </activity>
+      <!-- Passa alle altre app le copie temporanee dei documenti condivisi. -->
+      <provider
+        android:name="androidx.core.content.FileProvider"
+        android:authorities="${applicationId}.temp"
+        android:exported="false"
+        android:grantUriPermissions="true">
+        <meta-data
+          android:name="android.support.FILE_PROVIDER_PATHS"
+          android:resource="@xml/temp_paths" />
+      </provider>
+      <!-- Cancella le copie temporanee scadute anche ad app chiusa. -->
+      <service
+        android:name=".TempCleanupService"
+        android:exported="false"
+        android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

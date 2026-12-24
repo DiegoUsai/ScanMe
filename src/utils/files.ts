@@ -119,20 +119,8 @@ export async function saveToGallery(
   );
 }
 
-/** Copia il file nella cache dell'app (sovrascrivendo l'eventuale copia precedente). */
-export async function copyToCache(
-  uri: string,
-  fileName: string,
-): Promise<string> {
-  const cachePath = `${ReactNativeBlobUtil.fs.dirs.CacheDir}/${sanitizeFileName(
-    fileName,
-  )}`;
-  await ReactNativeBlobUtil.fs.cp(toNativePath(uri), cachePath);
-  return cachePath;
-}
-
 /**
- * Elimina i file temporanei (scansioni ML Kit e copie per la condivisione).
+ * Elimina i file temporanei (scansioni ML Kit e copie di lavoro).
  * Agisce solo dentro la cache privata dell'app: un percorso altrove, o un URI
  * `content://`, viene ignorato, così un file salvato dall'utente non può mai
  * essere cancellato per errore.

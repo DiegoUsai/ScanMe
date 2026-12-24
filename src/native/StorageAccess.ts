@@ -98,6 +98,24 @@ export async function deleteSavedFile(uri: string): Promise<boolean> {
   return StorageAccess ? StorageAccess.deleteFile(uri) : false;
 }
 
+/**
+ * Apre il foglio di condivisione con uno o più file (`content://` o copie
+ * temporanee `file://`). Risolve alla chiusura del foglio, qualunque sia
+ * l'esito: Android non dice se l'altra app ha davvero inviato il file.
+ */
+export function shareFiles(uris: string[], mimeType: string): Promise<void> {
+  return StorageAccess
+    ? StorageAccess.shareFiles(uris, mimeType)
+    : unavailable();
+}
+
+/** Cancella le copie temporanee scadute e programma la prossima pulizia. */
+export async function cleanTempStorage(): Promise<void> {
+  if (StorageAccess) {
+    await StorageAccess.cleanTempStorage();
+  }
+}
+
 /** Apre il file con l'app predefinita del telefono. */
 export function openFile(uri: string, mimeType: string): Promise<void> {
   return StorageAccess ? StorageAccess.openFile(uri, mimeType) : unavailable();
