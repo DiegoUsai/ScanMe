@@ -16,14 +16,12 @@ import type {
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
-import Share from 'react-native-share';
 import {t} from '../i18n';
 import {
   defaultFileName,
   sanitizeFileName,
   saveToDevice,
   saveToGallery,
-  copyToCache,
   cleanTempFiles,
 } from '../utils/files';
 import {visiblePageWindow} from '../utils/pageWindow';
@@ -36,11 +34,14 @@ import {
   saveToFolder,
   deleteSavedFile,
   describeFolder,
+  shareFiles,
   StorageErrorCode,
 } from '../native/StorageAccess';
 import type {FolderDestination} from '../native/StorageAccess';
 import {getErrorCode} from '../native/DocumentScanner';
 import {addRecent} from '../recents/recents';
+import {createTempCopy, timeLeft} from '../recents/temp';
+import type {TempCopy} from '../recents/temp';
 import {releaseFolderIfUnused} from '../settings/grants';
 import {
   findProject,
@@ -54,9 +55,6 @@ import type {Palette} from '../theme';
 import Icon from '../components/Icon';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Preview'>;
-
-/** Messaggio con cui react-native-share rifiuta la promise quando l'utente chiude il foglio. */
-const SHARE_DISMISSED_MESSAGE = 'User did not share';
 
 /** Nome del file della pagina `index` (0-based): suffisso "_N" solo se le pagine sono più di una. */
 function pageFileName(baseName: string, index: number, total: number): string {
@@ -113,16 +111,19 @@ export default function PreviewScreen({route, navigation}: Props) {
     },
     [],
   );
-  // Copie create in cache per la condivisione, da eliminare all'uscita.
-  const shareCopies = useRef<string[]>([]);
+  // Sempre l'ultima versione di handleShare, per "Condividi di nuovo".
+  const shareRef = useRef<() => void>(() => undefined);
+  // Copia temporanea dell'ultima condivisione: condividendo di nuovo lo stesso
+  // documento si riusa, invece di riempire "Temp" di doppioni.
+  const tempCopy = useRef<(TempCopy & {key: string}) | undefined>(undefined);
 
   // Le scansioni restano nella cache dell'app finché non vengono rimosse:
-  // uscendo dall'anteprima si cancellano pagine JPEG, PDF di ML Kit e copie
-  // di condivisione, per non lasciare documenti personali sul dispositivo.
+  // uscendo dall'anteprima si cancellano pagine JPEG e PDF di ML Kit, per non
+  // lasciare documenti personali sul dispositivo. Le copie condivise restano
+  // nel progetto "Temp" fino alla scadenza.
   useEffect(() => {
-    const copies = shareCopies.current;
     return () => {
-      cleanTempFiles([...pages, ...(pdfUri ? [pdfUri] : []), ...copies]);
+      cleanTempFiles([...pages, ...(pdfUri ? [pdfUri] : [])]);
     };
   }, [pages, pdfUri]);
 
@@ -291,46 +292,71 @@ export default function PreviewScreen({route, navigation}: Props) {
   }, []);
 
   /**
-   * Condivide il documento nel formato scelto senza salvarlo sul telefono:
-   * le copie temporanee restano nella cache dell'app e vengono cancellate
-   * all'uscita dall'anteprima.
+   * Condivide il documento nel formato scelto senza salvarlo in una cartella.
+   * Prima ne mette una copia nel progetto "Temp": se l'altra app perde il
+   * file, si può condividere di nuovo senza rifare la scansione.
    */
   const handleShare = useCallback(async () => {
     if (savingRef.current) {
       return;
     }
+    savingRef.current = true;
+    setSaving(true);
     const baseName = sanitizeFileName(fileName);
     const isPdf = format === 'pdf' && pdfUri !== undefined;
+    const mimeType = isPdf ? 'application/pdf' : 'image/jpeg';
     try {
-      const sources = isPdf
-        ? [{uri: pdfUri, name: `${baseName}.pdf`}]
-        : pages.map((uri, i) => ({
-            uri,
-            name: `${pageFileName(baseName, i, pages.length)}.jpg`,
-          }));
-      const urls: string[] = [];
-      for (const source of sources) {
-        const cachePath = await copyToCache(source.uri, source.name);
-        shareCopies.current.push(cachePath);
-        urls.push(`file://${cachePath}`);
+      const key = `${mimeType}/${baseName}`;
+      let copy = tempCopy.current;
+      if (!copy || copy.key !== key || copy.expiresAt <= Date.now()) {
+        const created = await createTempCopy(
+          isPdf
+            ? [{uri: pdfUri, name: `${baseName}.pdf`}]
+            : pages.map((uri, i) => ({
+                uri,
+                name: `${pageFileName(baseName, i, pages.length)}.jpg`,
+              })),
+        );
+        await addRecent(
+          {
+            name: baseName,
+            uri: created.uris[0],
+            uris: created.uris.length > 1 ? created.uris : undefined,
+            mimeType,
+            pageCount: pages.length,
+            destination: t('tempProject'),
+            expiresAt: created.expiresAt,
+          },
+          pages[0],
+          // Il punto iniziale evita conflitti: sanitizeFileName lo toglie dai nomi.
+          `${created.dir}/.thumbnail.jpg`,
+        );
+        copy = {...created, key};
+        tempCopy.current = copy;
       }
-      await Share.open({
-        urls,
-        type: isPdf ? 'application/pdf' : 'image/jpeg',
-        filenames: sources.map(source => source.name),
-        failOnCancel: true,
-      });
-      Alert.alert(t('sharedNotSaved'), t('sharedNotSavedHint'), [
-        {text: t('keepEditing'), style: 'cancel'},
-        {text: t('done'), onPress: () => navigation.goBack()},
-      ]);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : undefined;
-      if (message !== SHARE_DISMISSED_MESSAGE) {
-        Alert.alert(t('error'), t('shareError'));
-      }
+      await shareFiles(copy.uris, mimeType);
+      Alert.alert(
+        t('tempKept'),
+        t('tempKeptHint').replace(
+          '{time}',
+          timeLeft(copy.expiresAt, Date.now()),
+        ),
+        [
+          {text: t('keepEditing'), style: 'cancel'},
+          // WhatsApp con il blocco biometrico può perdere il file mentre si
+          // sblocca: a quel punto è aperto e il secondo invio arriva.
+          {text: t('shareAgain'), onPress: () => shareRef.current()},
+          {text: t('done'), onPress: () => navigation.goBack()},
+        ],
+      );
+    } catch {
+      Alert.alert(t('error'), t('shareError'));
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   }, [fileName, format, pages, pdfUri, navigation]);
+  shareRef.current = handleShare;
 
   const destinationLabel = (() => {
     if (format === 'gallery') {
@@ -527,7 +553,7 @@ export default function PreviewScreen({route, navigation}: Props) {
         )}
       </View>
 
-      {/* Azioni: salva oppure condividi senza salvare */}
+      {/* Azioni: salva oppure condividi (con copia temporanea) */}
       <View style={styles.actions}>
         <TouchableOpacity
           style={[styles.primaryButton, saving && styles.buttonDisabled]}
@@ -541,7 +567,7 @@ export default function PreviewScreen({route, navigation}: Props) {
           onPress={handleShare}
           disabled={saving}
           accessibilityRole="button"
-          accessibilityLabel={t('shareWithoutSaving')}>
+          accessibilityLabel={t('shareWithTemp')}>
           <Text style={styles.secondaryButtonText}>{t('share')}</Text>
         </TouchableOpacity>
       </View>

@@ -1,5 +1,6 @@
 import ReactNativeBlobUtil from 'react-native-blob-util';
-import {createThumbnail} from '../native/StorageAccess';
+import {cleanTempStorage, createThumbnail} from '../native/StorageAccess';
+import {deleteTempCopy, isExpired, isTemporary} from './temp';
 
 /** Un documento salvato da ScanMe, mostrato tra gli ultimi file in home. */
 export interface RecentFile {
@@ -20,6 +21,11 @@ export interface RecentFile {
   projectId?: string;
   /** Percorso della miniatura nella memoria privata dell'app. */
   thumbnail?: string;
+  /**
+   * Scadenza in millisecondi: presente solo nelle copie temporanee (progetto
+   * "Temp"), che dopo questa data vengono cancellate.
+   */
+  expiresAt?: number;
 }
 
 /** Quanti file tenere nell'elenco: i più vecchi escono con le loro miniature. */
@@ -51,7 +57,8 @@ export function parseRecents(raw: unknown): RecentFile[] {
       typeof r.mimeType === 'string' &&
       typeof r.pageCount === 'number' &&
       typeof r.savedAt === 'number' &&
-      typeof r.destination === 'string',
+      typeof r.destination === 'string' &&
+      (r.expiresAt === undefined || typeof r.expiresAt === 'number'),
   );
 }
 
@@ -73,9 +80,16 @@ export async function loadRecents(): Promise<RecentFile[]> {
     if (!(await ReactNativeBlobUtil.fs.exists(indexPath()))) {
       return [];
     }
-    return parseRecents(
+    const all = parseRecents(
       JSON.parse(await ReactNativeBlobUtil.fs.readFile(indexPath(), 'utf8')),
     );
+    const now = Date.now();
+    const list = all.filter(r => !isExpired(r, now));
+    if (list.length < all.length) {
+      // I file (e le miniature) scaduti li cancella il codice nativo.
+      await cleanTempStorage().catch(() => undefined);
+    }
+    return list;
   } catch {
     return [];
   }
@@ -105,17 +119,20 @@ async function deleteThumbnail(entry: RecentFile): Promise<void> {
 /**
  * Registra un file appena salvato. La miniatura nasce dalla prima pagina
  * scansionata; se non si riesce a crearla il file entra comunque nell'elenco.
+ * Le copie temporanee la tengono nella loro cartella (`thumbnailDest`), così
+ * alla scadenza sparisce insieme ai file.
  */
 export async function addRecent(
   entry: Omit<RecentFile, 'id' | 'savedAt' | 'thumbnail'>,
   firstPage: string,
+  thumbnailDest?: string,
 ): Promise<void> {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   let thumbnail: string | undefined;
   try {
     thumbnail = await createThumbnail(
       firstPage,
-      thumbnailPath(id),
+      thumbnailDest ?? thumbnailPath(id),
       THUMBNAIL_SIZE,
     );
   } catch {
@@ -139,13 +156,39 @@ export async function updateRecent(entry: RecentFile): Promise<RecentFile[]> {
   return list;
 }
 
-/** Toglie un file dall'elenco (il file salvato non viene toccato). */
+/**
+ * Porta la miniatura di una copia temporanea tra quelle permanenti, prima che
+ * la sua cartella venga cancellata. undefined se non ci si riesce.
+ */
+export async function keepThumbnail(
+  entry: RecentFile,
+): Promise<string | undefined> {
+  if (!entry.thumbnail) {
+    return undefined;
+  }
+  try {
+    return await createThumbnail(
+      entry.thumbnail,
+      thumbnailPath(entry.id),
+      THUMBNAIL_SIZE,
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Toglie un file dall'elenco. Il file salvato non viene toccato; una copia
+ * temporanea invece viene cancellata subito.
+ */
 export async function removeRecent(id: string): Promise<RecentFile[]> {
   const current = await loadRecents();
   const entry = current.find(r => r.id === id);
   const list = current.filter(r => r.id !== id);
   await writeRecents(list);
-  if (entry) {
+  if (entry && isTemporary(entry)) {
+    await deleteTempCopy(entry);
+  } else if (entry) {
     await deleteThumbnail(entry);
   }
   return list;

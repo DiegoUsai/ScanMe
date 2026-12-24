@@ -1,6 +1,7 @@
 import {sanitizeFileName} from '../utils/files';
 import type {FolderDestination} from '../native/StorageAccess';
 import type {Project, Settings} from './settings';
+import {t} from '../i18n';
 
 /** Nome della sottocartella del progetto: lo stesso nome, ripulito dai caratteri non validi. */
 export function projectFolderName(project: Project): string {
@@ -48,7 +49,9 @@ export function projectNameError(
   if (trimmed === '') {
     return 'empty';
   }
-  if (existing.some(p => p.name.toLowerCase() === trimmed.toLowerCase())) {
+  // "Temp" è il progetto automatico delle copie condivise.
+  const taken = [t('tempProject'), ...existing.map(p => p.name)];
+  if (taken.some(n => n.toLowerCase() === trimmed.toLowerCase())) {
     return 'duplicate';
   }
   return undefined;

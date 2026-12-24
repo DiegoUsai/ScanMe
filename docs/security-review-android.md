@@ -39,6 +39,8 @@ Le pagine **JPEG** e il **PDF** prodotti da **ML Kit**, insieme alle copie creat
 
 Ora, quando si lascia l'anteprima, `PreviewScreen` elimina pagine, **PDF** e copie di condivisione. `cleanTempFiles` cancella soltanto file che si trovano nella **cache** dell'app, per cui un file salvato dall'utente non può mai essere rimosso per errore.
 
+Aggiornamento: le copie condivise non vengono più cancellate all'uscita dall'anteprima. Restano per 24 ore nella memoria privata dell'app (progetto "Temp"), così l'utente può ripetere un invio non riuscito, e poi vengono eliminate da `TempCleanupService` anche ad app chiusa. Il **FileProvider** dell'app espone soltanto quella cartella, un file alla volta e in sola lettura.
+
 ### 4. Esclusione da backup e trasferimento
 
 `android:allowBackup="false"` era già impostato, ma da Android 12 non blocca il trasferimento da dispositivo a dispositivo ([Android, backup e ripristino](https://developer.android.com/guide/topics/data/autobackup#include-exclude-android-12)). È stato aggiunto `res/xml/data_extraction_rules.xml`, che esclude tutti i domini sia dal backup cloud sia dal trasferimento.
